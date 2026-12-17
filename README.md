@@ -1,136 +1,442 @@
 # Statistical Behaviour and Compute Cost of mBERT and Sparse Models in Multilingual NLP
 
-## **Overview**
+## Overview
 
-This repository contains the code, dataset links, experimental workflow, evaluation scripts, statistical testing outputs, and computational profiling used for the study **“Statistical Behaviour and Compute Cost of mBERT and Sparse Models in Multilingual NLP.”**
+This repository contains the code, dataset links, experimental workflow, evaluation procedures, statistical testing, and computational profiling used for the study **“Statistical Behaviour and Compute Cost of mBERT and Sparse Models in Multilingual NLP.”**
 
-The study compares **TF-IDF with Logistic Regression** and **multilingual BERT (mBERT)** for multilingual text classification. The main aim is to examine whether mBERT provides a statistically reliable improvement over a strong sparse lexical baseline when both models are evaluated under controlled experimental conditions.
+The study compares **TF-IDF with Logistic Regression** and **multilingual BERT (mBERT)** for multilingual text classification. The objective is to examine whether the increased representational capacity of mBERT provides a statistically reliable improvement over a strong sparse lexical baseline when models are evaluated under controlled experimental conditions.
 
-The work focuses on **predictive performance**, **paired statistical comparison**, **uncertainty estimation**, **cross-lingual generalisation**, and **computational efficiency**.
+The analysis focuses on:
+
+- predictive performance
+- paired model comparison
+- uncertainty estimation
+- multilingual classification
+- cross-lingual generalisation
+- computational efficiency
 
 ---
 
-## **Datasets Used**
+## Repository Contents
 
-The experiments use three publicly available Kaggle datasets. The original datasets are not redistributed in this repository. Users should download them directly from the original sources and comply with the respective dataset licensing terms.
+The principal analysis is provided in:
 
-### **1. Hinglish Top Dataset**
+- `Hindienglish.ipynb` — complete experimental notebook containing dataset acquisition, preprocessing, model training, evaluation, statistical analysis, visualisation, cross-lingual transfer analysis, and computational profiling.
 
-This dataset is used for **code-mixed Hinglish domain classification**.
+The notebook reproduces the experimental workflow reported in the manuscript.
 
-**Dataset link:**  
+---
+
+## Datasets Used
+
+The experiments use three publicly available Kaggle datasets. The original datasets are not redistributed in this repository. Users should download them directly from their respective public sources and comply with the applicable licensing terms.
+
+### 1. Hinglish Top Dataset
+
+Used for **code-mixed Hinglish domain classification**.
+
+Dataset link:  
 https://www.kaggle.com/datasets/nexuswho/hinglish-top-dataset
 
-### **2. Restaurant Reviews Dataset**
+The notebook uses the human-annotated training data containing the fields:
 
-This dataset is used for **English binary sentiment classification** and strict paired comparison between TF-IDF and mBERT.
+- `en_query`
+- `cs_query`
+- `en_parse`
+- `cs_parse`
+- `domain`
 
-**Dataset link:**  
+The code-mixed query field `cs_query` is used for the classification experiment.
+
+---
+
+### 2. Restaurant Reviews Dataset
+
+Used for **English binary sentiment classification** and the strict paired TF-IDF versus mBERT comparison.
+
+Dataset link:  
 https://www.kaggle.com/datasets/d4rklucif3r/restaurant-reviews
 
-### **3. Hindi Movie Reviews Dataset**
+The dataset contains:
 
-This dataset is used for **Hindi multi-class sentiment classification** and **English-to-Hindi transfer analysis**.
+- `Review`
+- `Liked`
 
-**Dataset link:**  
+The experiment contains 1,000 restaurant reviews.
+
+---
+
+### 3. Hindi Movie Reviews Dataset
+
+Used for **Hindi three-class sentiment classification** and **English-to-Hindi cross-lingual transfer analysis**.
+
+Dataset link:  
 https://www.kaggle.com/datasets/disisbig/hindi-movie-reviews-dataset
 
----
+The analysed training data contain:
 
-## **Models Evaluated**
+- `text`
+- `experience`
 
-### **TF-IDF with Logistic Regression**
-
-The sparse lexical baseline uses **TF-IDF vectorisation** with **Logistic Regression**. It uses unigram and bigram features, a maximum vocabulary size of 20,000, minimum document frequency of 2, L2 regularisation, the `lbfgs` solver, and a maximum of 1,000 optimisation iterations.
-
-This model provides a strong, efficient, and interpretable baseline for short-text and sentiment classification tasks.
-
-### **Multilingual BERT**
-
-The contextual transformer model uses **`bert-base-multilingual-cased`** with a task-specific classification head. The model is fine-tuned on the English and Hindi sentiment datasets using fixed training settings.
-
-Identical held-out splits are used where paired comparison is required, especially for the English restaurant sentiment classification task.
+The experiment contains 718 Hindi movie reviews.
 
 ---
 
-## **Experimental Tasks**
+## Models Evaluated
 
-### **1. Hinglish Domain Classification**
+### TF-IDF with Logistic Regression
 
-The Hinglish dataset contains short Romanised code-mixed queries. This task evaluates whether sparse lexical features can capture domain-level intent patterns in mixed English-Hindi text.
+The sparse lexical baseline uses **TF-IDF vectorisation** followed by **Logistic Regression**.
 
-### **2. English Restaurant Sentiment Classification**
+The principal settings are:
 
-This task compares TF-IDF with Logistic Regression and mBERT on the same held-out English test split. It provides the main strict paired comparison between the lexical and contextual models.
+- unigram and bigram features: `ngram_range=(1,2)`
+- maximum vocabulary size: `40,000`
+- lowercase normalisation enabled
+- Logistic Regression maximum iterations: `3,000`
+- stratified train-test splitting
+- random seed: `42`
 
-### **3. Hindi Movie Sentiment Classification**
-
-This task evaluates both models on Hindi movie reviews under a three-class sentiment classification setting. It examines model behaviour under smaller supervision scale and greater linguistic variation.
-
-### **4. English-to-Hindi Cross-Lingual Transfer**
-
-A TF-IDF model trained on English restaurant reviews is tested directly on binarised Hindi movie reviews without retraining. This experiment is used as a diagnostic stress test for vocabulary shift, script variation, and cross-lingual distribution shift.
+The TF-IDF model provides a computationally efficient lexical baseline for multilingual and sentiment classification.
 
 ---
 
-## **Evaluation Methods**
+### Multilingual BERT
 
-The study reports the following evaluation measures:
+The contextual model uses:
+
+`bert-base-multilingual-cased`
+
+with a sequence-classification head.
+
+The principal fine-tuning settings are:
+
+- maximum sequence length: `128`
+- training batch size: `16`
+- evaluation batch size: `32`
+- learning rate: `2e-5`
+- training epochs: `3`
+- weight decay: `0.01`
+- random seed: `42`
+- FP16 training when CUDA is available
+
+The English restaurant experiment uses the same held-out test observations for TF-IDF and mBERT to support paired comparison.
+
+---
+
+## Experimental Design
+
+An **80/20 stratified train-test split** is used for the within-language classification experiments with a fixed random seed of `42`.
+
+For the English restaurant sentiment experiment, the split is generated once and shared between TF-IDF with Logistic Regression and mBERT. This produces a strict paired evaluation on identical held-out observations.
+
+The Hindi classification experiment also uses an 80/20 stratified split with the same random seed.
+
+---
+
+## Experimental Tasks
+
+### 1. Hinglish Domain Classification
+
+The Hinglish dataset contains short Romanised code-mixed queries.
+
+TF-IDF with Logistic Regression is evaluated to determine how effectively sparse lexical representations capture domain-level patterns in code-mixed text.
+
+---
+
+### 2. English Restaurant Sentiment Classification
+
+TF-IDF with Logistic Regression and mBERT are evaluated on the same held-out test observations.
+
+This experiment provides the principal direct paired comparison between sparse lexical and contextual transformer representations.
+
+---
+
+### 3. Hindi Movie Sentiment Classification
+
+TF-IDF with Logistic Regression and mBERT are evaluated on Hindi movie reviews under a three-class sentiment setting.
+
+This experiment examines model behaviour under a smaller multilingual dataset and a multi-class prediction setting.
+
+---
+
+### 4. English-to-Hindi Cross-Lingual Transfer
+
+The Hindi labels are restricted to negative and positive classes for the binary transfer experiment, with the neutral class excluded.
+
+A TF-IDF with Logistic Regression classifier is trained on the complete English Restaurant Reviews dataset and evaluated directly on the binarised Hindi Movie Reviews dataset without retraining on Hindi.
+
+This experiment provides a diagnostic evaluation of performance under language, vocabulary, script, and distribution shift.
+
+---
+
+## Evaluation Metrics
+
+The experimental workflow reports:
 
 - Accuracy
 - Macro Precision
 - Macro Recall
 - Macro F1-score
-- ROC-AUC
+- ROC-AUC for binary sentiment classification
 - Precision-Recall Average Precision
-- Confusion matrices
-- Bootstrap confidence intervals
-- Exact paired McNemar testing
-- Training time
-- Inference latency per sample
-- Trainable parameter count
+- confusion matrices
+- bootstrap confidence intervals
+- exact paired McNemar testing
+- training time
+- inference latency per sample
+- trainable parameter count
 
 ---
 
-## **Main Results**
+## Bootstrap Analysis
 
-For **Hinglish domain classification**, TF-IDF with Logistic Regression achieved **Accuracy = 0.9249** and **Macro-F1 = 0.9111**.
+Bootstrap confidence intervals are calculated using **2,000 resampling iterations** with random seed `42`.
 
-For **English restaurant sentiment classification**, TF-IDF achieved **Accuracy = 0.8350** and **Macro-F1 = 0.8349**, while mBERT achieved **Accuracy = 0.8450** and **Macro-F1 = 0.8448**.
+During each bootstrap iteration, held-out test observations are sampled with replacement and the relevant performance metric is recalculated.
 
-Although mBERT produced a small numerical improvement, the difference was **not statistically significant** under paired McNemar testing. The McNemar p-value was **0.864166**, and the bootstrap confidence intervals overlapped substantially.
+Percentile-based confidence intervals are obtained from the empirical bootstrap distribution.
 
-For **Hindi movie sentiment classification**, TF-IDF achieved **Accuracy = 0.4861** and **Macro-F1 = 0.4516**, while mBERT achieved **Accuracy = 0.3889** and **Macro-F1 = 0.3853**.
-
-In the **English-to-Hindi transfer setting**, TF-IDF achieved **Accuracy = 0.4737** and **Macro-F1 = 0.3339**, showing substantial degradation under cross-lingual shift.
+For the strict English restaurant comparison, both models are evaluated on the same held-out observations.
 
 ---
 
-## **Computational Efficiency**
+## Paired Statistical Comparison
 
-The computational analysis showed that TF-IDF models were substantially faster and lighter than mBERT.
+The English restaurant sentiment experiment uses an **exact paired McNemar test** because TF-IDF with Logistic Regression and mBERT are evaluated on the same test observations.
 
-TF-IDF training took between **0.01 and 1.19 seconds**, with inference latency between **0.001 and 0.016 ms per sample**.
+The original experiment produced:
 
-mBERT required approximately **178 million trainable parameters**, with training time between **17.30 and 22.36 seconds** and inference latency between **0.619 and 3.106 ms per sample**.
+- McNemar p-value: **0.864166**
+- discordant-pair table: `[[0, 16], [18, 0]]`
 
-These results show that computational cost should be considered alongside predictive performance, especially when the observed performance gain is small or statistically non-significant.
-
----
-
-## **Key Finding**
-
-The main finding of this study is that increased representational capacity alone does not guarantee statistically reliable gains in multilingual text classification.
-
-Strong lexical baselines such as **TF-IDF with Logistic Regression** remain important, particularly for small datasets, short text classification, and efficiency-sensitive settings.
-
-The results also show that multilingual and cross-lingual performance depends strongly on dataset size, class structure, language shift, script variation, and evaluation design.
+The test therefore provides a paired comparison of the models' classification errors on the common held-out test set.
 
 ---
 
-## **How to Use This Repository**
+## Main Results
 
-Clone the repository using:
+### Hinglish Domain Classification
+
+TF-IDF with Logistic Regression achieved:
+
+- Accuracy: **0.924875**
+- Macro Precision: **0.945058**
+- Macro Recall: **0.894965**
+- Macro F1-score: **0.911099**
+
+---
+
+### English Restaurant Sentiment Classification
+
+TF-IDF with Logistic Regression achieved:
+
+- Accuracy: **0.835000**
+- Macro Precision: **0.835840**
+- Macro Recall: **0.835000**
+- Macro F1-score: **0.834897**
+- ROC-AUC: **0.9037**
+- Precision-Recall AP: **0.9247**
+
+mBERT achieved:
+
+- Accuracy: **0.845000**
+- Macro Precision: **0.846699**
+- Macro Recall: **0.845000**
+- Macro F1-score: **0.844810**
+- ROC-AUC: **0.9248**
+- Precision-Recall AP: **0.9185**
+
+The exact paired McNemar test yielded:
+
+- **p = 0.864166**
+
+The model-specific bootstrap results were:
+
+- TF-IDF with Logistic Regression: Macro-F1 mean **0.8343**, 95% CI **[0.7800, 0.8849]**
+- mBERT: Macro-F1 mean **0.8448**, 95% CI **[0.7900, 0.8949]**
+
+---
+
+### Hindi Movie Sentiment Classification
+
+TF-IDF with Logistic Regression achieved:
+
+- Accuracy: **0.486111**
+- Macro Precision: **0.468452**
+- Macro Recall: **0.462916**
+- Macro F1-score: **0.451606**
+
+mBERT achieved:
+
+- Accuracy: **0.388889**
+- Macro Precision: **0.383904**
+- Macro Recall: **0.396671**
+- Macro F1-score: **0.385311**
+
+---
+
+### English-to-Hindi Transfer
+
+TF-IDF with Logistic Regression achieved:
+
+- Accuracy: **0.473684**
+- Macro Precision: **0.635236**
+- Macro Recall: **0.505243**
+- Macro F1-score: **0.333907**
+
+The transfer experiment provides complementary evidence on lexical-model behaviour under cross-lingual distribution shift.
+
+---
+
+## Computational Efficiency
+
+The experiments also quantify computational requirements.
+
+### TF-IDF with Logistic Regression
+
+Hinglish:
+
+- training time: **1.19 seconds**
+- inference latency: **0.001 ms per sample**
+
+English Restaurant:
+
+- training time: **0.01 seconds**
+- inference latency: **0.002 ms per sample**
+
+Hindi Movie Reviews:
+
+- training time: **1.09 seconds**
+- inference latency: **0.016 ms per sample**
+
+---
+
+### mBERT
+
+English Restaurant:
+
+- trainable parameters: **177,854,978**
+- training time: **22.36 seconds**
+- inference latency: **0.619 ms per sample**
+
+Hindi Movie Reviews:
+
+- trainable parameters: **177,855,747**
+- training time: **17.30 seconds**
+- inference latency: **3.106 ms per sample**
+
+The computational analysis enables predictive performance to be considered together with model size, training cost, and inference requirements.
+
+---
+
+## Reproducibility
+
+The analysis uses a fixed random seed:
+
+```python
+SEED = 42
+```
+
+The original datasets can be reconstructed directly from the public Kaggle sources listed above.
+
+The notebook contains the complete workflow for:
+
+- downloading the datasets
+- loading the analysed files
+- preprocessing
+- generating stratified splits
+- TF-IDF feature extraction
+- Logistic Regression training
+- mBERT tokenisation
+- mBERT fine-tuning
+- model evaluation
+- ROC and precision-recall analysis
+- bootstrap uncertainty estimation
+- exact McNemar testing
+- cross-lingual transfer analysis
+- error analysis
+- computational profiling
+- figure generation
+
+---
+
+## Running the Analysis
+
+Clone the repository:
 
 ```bash
 git clone https://github.com/divsal009/mbert-tfidf-multilingual-nlp.git
+```
+
+Move into the repository:
+
+```bash
+cd mbert-tfidf-multilingual-nlp
+```
+
+Open:
+
+```text
+Hindienglish.ipynb
+```
+
+The notebook is designed for execution in **Google Colab** and automatically downloads the required public datasets using the Kaggle command-line interface.
+
+A CUDA-enabled GPU is recommended for mBERT fine-tuning.
+
+---
+
+## Main Python Dependencies
+
+The analysis uses:
+
+- Python
+- pandas
+- NumPy
+- scikit-learn
+- PyTorch
+- Hugging Face Transformers
+- Hugging Face Datasets
+- Accelerate
+- Statsmodels
+- Matplotlib
+- Kaggle
+- Tabulate
+
+The original workflow uses Kaggle version:
+
+```text
+kaggle==1.6.17
+```
+
+---
+
+## Data Availability
+
+The original datasets used in this study are publicly available from their respective Kaggle repositories:
+
+Hinglish Top Dataset:  
+https://www.kaggle.com/datasets/nexuswho/hinglish-top-dataset
+
+Restaurant Reviews Dataset:  
+https://www.kaggle.com/datasets/d4rklucif3r/restaurant-reviews
+
+Hindi Movie Reviews Dataset:  
+https://www.kaggle.com/datasets/disisbig/hindi-movie-reviews-dataset
+
+The datasets are not redistributed in this repository. The executable notebook provides the preprocessing, split-generation, training, evaluation, and statistical-analysis procedures required to reconstruct the analysed datasets and reproduce the experimental workflow from the public source data.
+
+---
+
+## Citation
+
+If you use this repository, please cite the associated PLOS ONE article:
+
+**Statistical Behaviour and Compute Cost of mBERT and Sparse Models in Multilingual NLP**
+
+---
+
+## Repository
+
+https://github.com/divsal009/mbert-tfidf-multilingual-nlp
